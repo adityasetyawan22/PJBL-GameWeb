@@ -1,0 +1,147 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    background: linear-gradient(to bottom, #0a0e27 0%, #1a1a3e 100%);
+    font-family: 'Courier New', monospace;
+    overflow: hidden;
+}
+
+.game-container {
+    position: relative;
+    box-shadow: 0 0 30px rgba(138, 43, 226, 0.5);
+}
+
+canvas {
+    display: block;
+    background: radial-gradient(ellipse at center, #1a1a3e 0%, #0a0e27 100%);
+    border: 3px solid #8a2be2;
+}
+
+.game-info {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    color: #fff;
+    font-size: 18px;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+    z-index: 10;
+}
+
+.game-info div {
+    margin-bottom: 5px;
+    padding: 5px 10px;
+    background: rgba(0, 0, 0, 0.6);
+    border-radius: 5px;
+}
+
+.rules {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background: rgba(0, 0, 0, 0.8);
+    color: #fff;
+    padding: 15px;
+    border-radius: 10px;
+    border: 2px solid #8a2be2;
+    max-width: 250px;
+    font-size: 12px;
+    line-height: 1.6;
+    z-index: 15;
+}
+
+.rules h3 {
+    color: #8a2be2;
+    margin-bottom: 10px;
+    font-size: 16px;
+    text-align: center;
+}
+
+.rules ul {
+    list-style: none;
+    padding-left: 0;
+}
+
+.rules li {
+    margin-bottom: 8px;
+    padding-left: 15px;
+    position: relative;
+}
+
+.rules li:before {
+    content: "▸";
+    position: absolute;
+    left: 0;
+    color: #8a2be2;
+}
+
+.rules button {
+    width: 100%;
+    margin-top: 10px;
+    padding: 8px;
+    background: #8a2be2;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.rules button:hover {
+    background: #9b30ff;
+}
+
+.game-over {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(0, 0, 0, 0.9);
+    color: #fff;
+    padding: 40px;
+    border-radius: 15px;
+    border: 3px solid #ff0000;
+    text-align: center;
+    display: none;
+    z-index: 20;
+}
+
+.game-over h2 {
+    color: #ff0000;
+    font-size: 48px;
+    margin-bottom: 20px;
+}
+
+.game-over p {
+    font-size: 24px;
+    margin-bottom: 30px;
+}
+
+.game-over button {
+    padding: 15px 40px;
+    font-size: 20px;
+    background: #8a2be2;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+}
+
+.game-over button:hover {
+    background: #9b30ff;
+}
+
+.heart {
+    color: #ff0000;
+}

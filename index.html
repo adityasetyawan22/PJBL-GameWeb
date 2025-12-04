@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Space Shooter Game</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(to bottom, #0a0e27, #1a1a3e);
+            font-family: 'Courier New', monospace;
+            overflow: hidden;
+        }
+        
+        .game-container {
+            position: relative;
+            box-shadow: 0 0 30px rgba(138, 43, 226, 0.5);
+        }
+        
+        canvas {
+            display: block;
+            background: radial-gradient(ellipse at center, #1a1a3e, #0a0e27);
+            border: 3px solid #8a2be2;
+        }
+        
+        .game-info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            font-size: 18px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+            z-index: 10;
+        }
+        
+        .game-info div {
+            margin-bottom: 5px;
+            padding: 5px 10px;
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 5px;
+        }
+        
+        .highscore { color: #FFD700; font-weight: bold; }
+        .heart { color: #ff0000; }
+        
+        .rules {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid #8a2be2;
+            max-width: 250px;
+            font-size: 12px;
+            line-height: 1.6;
+            z-index: 15;
+        }
+        
+        .rules h3 {
+            color: #8a2be2;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        
+        .rules ul { list-style: none; padding-left: 0; }
+        
+        .rules li {
+            margin-bottom: 8px;
+            padding-left: 15px;
+            position: relative;
+        }
+        
+        .rules li:before {
+            content: "▸";
+            position: absolute;
+            left: 0;
+            color: #8a2be2;
+        }
+        
+        .rules button {
+            width: 100%;
+            margin-top: 10px;
+            padding: 8px;
+            background: #8a2be2;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: bold;
+        }
+        
+        .rules button:hover { background: #9b30ff; }
+        
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 40px;
+            border-radius: 15px;
+            border: 3px solid #ff0000;
+            text-align: center;
+            display: none;
+            z-index: 20;
+        }
+        
+        .game-over h2 {
+            color: #ff0000;
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+        
+        .game-over p {
+            font-size: 24px;
+            margin-bottom: 15px;
+        }
+        
+        .highscore-display {
+            font-size: 20px;
+            color: #FFD700;
+            margin-bottom: 30px;
+        }
+        
+        .game-over button {
+            padding: 15px 40px;
+            font-size: 20px;
+            background: #8a2be2;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: bold;
+        }
+        
+        .game-over button:hover { background: #9b30ff; }
+        
+        .sound-controls {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            z-index: 100;
+        }
+        
+        .sound-btn {
+            background: rgba(138, 43, 226, 0.8);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+        
+        .sound-btn:hover {
+            background: rgba(138, 43, 226, 1);
+            transform: scale(1.05);
+        }
+        
+        .sound-status {
+            color: #00ff00;
+            font-size: 11px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 3px 8px;
+            border-radius: 3px;
+            margin-top: 5px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="rules" id="rules">
+            <h3>🎮 RULES GAME 🎮</h3>
+            <ul>
+                <li><strong>KONTROL:</strong><br>← → ↑ ↓ : Gerak bebas<br>SPACE : Tembak</li>
+                <li><strong>TUJUAN:</strong><br>Tembak segitiga ungu untuk dapat poin</li>
+                <li><strong>HINDARI:</strong><br>Bom kuning yang jatuh dan segitiga ungu!</li>
+                <li><strong>NYAWA:</strong><br>3 nyawa. Berkurang jika terkena bom atau segitiga</li>
+                <li><strong>LEVEL UP:</strong><br>Setiap 5 poin, bom bertambah cepat dan banyak</li>
+            </ul>
+            <button onclick="toggleRules()">TUTUP</button>
+        </div>
+
+        <canvas id="gameCanvas" width="1024" height="768"></canvas>
+        
+        <div class="game-info" id="gameInfo">
+            <div>SKOR: <span id="score">0</span></div>
+            <div class="highscore">★ HIGHSCORE: <span id="highscore">0</span></div>
+            <div class="heart">NYAWA: <span id="lives">❤️❤️❤️</span></div>
+            <div>LEVEL: <span id="level">1</span></div>
+        </div>
+
+        <div class="game-over" id="gameOver">
+            <h2>GAME OVER</h2>
+            <p>Skor Akhir: <span id="finalScore">0</span></p>
+            <div class="highscore-display">★ Highscore: <span id="finalHighscore">0</span></div>
+            <button onclick="restartGame()">MAIN LAGI</button>
+        </div>
+        
+        <div class="sound-controls">
+            <button class="sound-btn" onclick="toggleSound()" id="soundToggle">
+                🔊 SUARA: ON
+            </button>
+            <div class="sound-status" id="soundStatus">
+                Status: Loading...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== INISIALISASI ====================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // ==================== SISTEM SUARA ====================
+        // ==== BAGIAN 1: LOAD SOUND DARI FILE ====
+        let shootSound;
+        let gameOverSound;
+        let soundEnabled = true;
+        let audioLoaded = false;
+        let gameOverAudioLoaded = false;
+        
+        // Fungsi untuk load audio
+        function loadAudio() {
+            console.log('🔊 Memuat backsound...');
+            
+            // ===== LOAD SHOOT SOUND =====
+            const shootPaths = [
+                'backsound_shoot.mp3',      // Format MP3
+                'backsound_shoot.wav',      // Format WAV  
+                'backsound_shoot.ogg',      // Format OGG
+                'audio/backsound_shoot.mp3', // Dalam folder audio
+                'sounds/backsound_shoot.mp3' // Dalam folder sounds
+            ];
+            
+            let shootFound = false;
+            for (const path of shootPaths) {
+                try {
+                    shootSound = new Audio(path);
+                    
+                    shootSound.addEventListener('canplaythrough', function() {
+                        console.log(`✅ Audio tembakan berhasil dimuat: ${path}`);
+                        audioLoaded = true;
+                        updateSoundStatus('Audio siap ✓');
+                        document.getElementById('soundStatus').style.color = '#00ff00';
+                    });
+                    
+                    shootSound.addEventListener('error', function(e) {
+                        console.log(`❌ Gagal memuat backsound tembakan: ${path}`);
+                    });
+                    
+                    shootSound.volume = 0.3;
+                    shootSound.preload = 'auto';
+                    
+                    shootFound = true;
+                    break;
+                    
+                } catch (error) {
+                    console.log(`Error mencoba path ${path}:`, error);
+                }
+            }
+            
+            if (!shootFound) {
+                console.log('⚠️ File audio tembakan tidak ditemukan');
+            }
+            
+            // ===== LOAD GAME OVER SOUND =====
+            const gameOverPaths = [
+                'game_over.mp3',            // Format MP3
+                'game_over.wav',            // Format WAV  
+                'game_over.ogg',            // Format OGG
+                'audio/game_over.mp3',      // Dalam folder audio
+                'sounds/game_over.mp3'      // Dalam folder sounds
+            ];
+            
+            let gameOverFound = false;
+            for (const path of gameOverPaths) {
+                try {
+                    gameOverSound = new Audio(path);
+                    
+                    gameOverSound.addEventListener('canplaythrough', function() {
+                        console.log(`✅ Audio game over berhasil dimuat: ${path}`);
+                        gameOverAudioLoaded = true;
+                    });
+                    
+                    gameOverSound.addEventListener('error', function(e) {
+                        console.log(`❌ Gagal memuat backsound game over: ${path}`);
+                    });
+                    
+                    gameOverSound.volume = 0.4; // Sedikit lebih keras
+                    gameOverSound.preload = 'auto';
+                    
+                    gameOverFound = true;
+                    break;
+                    
+                } catch (error) {
+                    console.log(`Error mencoba path game over ${path}:`, error);
+                }
+            }
+            
+            if (!gameOverFound) {
+                console.log('⚠️ File audio game over tidak ditemukan');
+            }
+            
+            // Load setting suara dari localStorage
+            const savedSound = localStorage.getItem('spaceShooterSound');
+            if (savedSound === 'off') {
+                soundEnabled = false;
+                updateSoundToggleButton();
+            }
+        }
+        
+        // ==== BAGIAN 2: FUNGSI PLAY SOUND =====
+        function playShootSound() {
+            if (!soundEnabled) return;
+            
+            // Jika audio sudah loaded, gunakan file audio
+            if (shootSound && audioLoaded) {
+                try {
+                    shootSound.currentTime = 0; // Reset ke awal
+                    shootSound.play().catch(error => {
+                        // Jika gagal karena autoplay policy
+                        console.log('Audio play error:', error);
+                        playFallbackShootSound();
+                    });
+                } catch (error) {
+                    console.log('Error playing shoot sound:', error);
+                    playFallbackShootSound();
+                }
+            } else {
+                // Gunakan fallback sound
+                playFallbackShootSound();
+            }
+        }
+        
+        function playGameOverSound() {
+            if (!soundEnabled) return;
+            
+            // Jika audio sudah loaded, gunakan file audio
+            if (gameOverSound && gameOverAudioLoaded) {
+                try {
+                    gameOverSound.currentTime = 0; // Reset ke awal
+                    gameOverSound.play().catch(error => {
+                        console.log('Game over sound play error:', error);
+                        playFallbackGameOverSound();
+                    });
+                } catch (error) {
+                    console.log('Error playing game over sound:', error);
+                    playFallbackGameOverSound();
+                }
+            } else {
+                // Gunakan fallback sound
+                playFallbackGameOverSound();
+            }
+        }
+        
+        // ==== BAGIAN 3: FALLBACK AUDIO =====
+        function playFallbackShootSound() {
+            // Fallback: buat suara pixel sederhana untuk tembakan
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.type = 'square';
+                oscillator.frequency.value = 800;
+                
+                const now = audioContext.currentTime;
+                gainNode.gain.setValueAtTime(0, now);
+                gainNode.gain.linearRampToValueAtTime(0.2, now + 0.01);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+                
+                oscillator.start(now);
+                oscillator.stop(now + 0.1);
+            } catch (e) {
+                console.log('Fallback shoot sound gagal');
+            }
+        }
+        
+        function playFallbackGameOverSound() {
+            // Fallback: buat suara game over sederhana
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Buat suara game over yang lebih dramatis
+                for (let i = 0; i < 3; i++) {
+                    setTimeout(() => {
+                        const oscillator = audioContext.createOscillator();
+                        const gainNode = audioContext.createGain();
+                        
+                        oscillator.connect(gainNode);
+                        gainNode.connect(audioContext.destination);
+                        
+                        oscillator.type = 'sawtooth';
+                        oscillator.frequency.value = 150 - (i * 30);
+                        
+                        const now = audioContext.currentTime;
+                        gainNode.gain.setValueAtTime(0, now);
+                        gainNode.gain.linearRampToValueAtTime(0.3, now + 0.1);
+                        gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+                        
+                        oscillator.start(now);
+                        oscillator.stop(now + 0.5);
+                    }, i * 200);
+                }
+            } catch (e) {
+                console.log('Fallback game over sound gagal');
+            }
+        }
+        
+        // ==== BAGIAN 4: TOGGLE SOUND =====
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            updateSoundToggleButton();
+            
+            // Simpan preferensi
+            localStorage.setItem('spaceShooterSound', soundEnabled ? 'on' : 'off');
+            
+            // Test sound jika dihidupkan
+            if (soundEnabled) {
+                setTimeout(() => playShootSound(), 100);
+            }
+        }
+        
+        function updateSoundToggleButton() {
+            const btn = document.getElementById('soundToggle');
+            if (soundEnabled) {
+                btn.textContent = '🔊 SUARA: ON';
+                btn.style.background = 'rgba(138, 43, 226, 0.8)';
+            } else {
+                btn.textContent = '🔇 SUARA: OFF';
+                btn.style.background = 'rgba(255, 0, 0, 0.8)';
+            }
+        }
+        
+        function updateSoundStatus(message) {
+            const statusEl = document.getElementById('soundStatus');
+            if (statusEl) {
+                statusEl.textContent = message;
+            }
+        }
+        
+        // ==================== GAME LOGIC ====================
+        let highscore = parseInt(localStorage.getItem('spaceShooterHighscore')) || 0;
+        document.getElementById('highscore').textContent = highscore;
+        
+        let gameRunning = true;
+        let score = 0;
+        let lives = 3;
+        let level = 1;
+        
+        const player = {
+            x: 100, 
+            y: canvas.height / 2, 
+            size: 30, 
+            speed: 5,
+            moveLeft: false, 
+            moveRight: false, 
+            moveUp: false, 
+            moveDown: false
+        };
+        
+        let enemies = [];
+        let enemySpawnRate = 0.015;
+        let maxEnemies = 3;
+        
+        let bullets = [];
+        const bulletSpeed = 8;
+        let canShoot = true;
+        let shootCooldown = 250;
+        
+        let bombs = [];
+        let bombSpeed = 2;
+        let bombSpawnRate = 0.01;
+        let maxBombs = 3;
+        
+        let stars = Array.from({length: 100}, () => ({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            size: Math.random() * 2,
+            speed: Math.random() * 0.5 + 0.2
+        }));
+        
+        const draw = {
+            stars() {
+                ctx.fillStyle = '#ffffff';
+                stars.forEach(star => {
+                    ctx.beginPath();
+                    ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    star.x -= star.speed;
+                    if (star.x < 0) {
+                        star.x = canvas.width;
+                        star.y = Math.random() * canvas.height;
+                    }
+                });
+            },
+            
+            player() {
+                ctx.fillStyle = '#0000ff';
+                ctx.beginPath();
+                ctx.moveTo(player.x + player.size, player.y);
+                ctx.lineTo(player.x - player.size/2, player.y - player.size);
+                ctx.lineTo(player.x - player.size/2, player.y + player.size);
+                ctx.closePath();
+                ctx.fill();
+            },
+            
+            enemy(x, y, size) {
+                ctx.fillStyle = '#8a2be2';
+                ctx.strokeStyle = '#4B0082';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(x, y - size);
+                ctx.lineTo(x - size, y + size);
+                ctx.lineTo(x + size, y + size);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            },
+            
+            bullet(x, y) {
+                ctx.fillStyle = '#ff0000';
+                ctx.beginPath();
+                ctx.arc(x, y, 10, 0, Math.PI * 2);
+                ctx.fill();
+            },
+            
+            bomb(x, y, size) {
+                ctx.fillStyle = '#FFD700';
+                ctx.beginPath();
+                ctx.arc(x, y, size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.strokeStyle = '#FF8C00';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                ctx.strokeStyle = '#8B4513';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(x, y - size);
+                ctx.lineTo(x - 5, y - size - 10);
+                ctx.stroke();
+                
+                ctx.fillStyle = '#FF4500';
+                ctx.beginPath();
+                ctx.arc(x - 5, y - size - 10, 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        };
+        
+        // ==================== INPUT HANDLING ====================
+        document.addEventListener('keydown', (e) => {
+            if (!gameRunning) return;
+            
+            if (e.code === 'ArrowLeft') player.moveLeft = true;
+            if (e.code === 'ArrowRight') player.moveRight = true;
+            if (e.code === 'ArrowUp') player.moveUp = true;
+            if (e.code === 'ArrowDown') player.moveDown = true;
+            
+            // ==== INI TEMPAT SUARA DIPANGGIL ====
+            if (e.code === 'Space' && canShoot) {
+                bullets.push({ x: player.x + player.size, y: player.y });
+                canShoot = false;
+                setTimeout(() => canShoot = true, shootCooldown);
+                
+                // MAINKAN SUARA TEMBAKAN
+                playShootSound();
+            }
+            
+            // Tombol M untuk mute/unmute suara
+            if (e.code === 'KeyM') {
+                toggleSound();
+            }
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            if (e.code === 'ArrowLeft') player.moveLeft = false;
+            if (e.code === 'ArrowRight') player.moveRight = false;
+            if (e.code === 'ArrowUp') player.moveUp = false;
+            if (e.code === 'ArrowDown') player.moveDown = false;
+        });
+        
+        // ==================== GAME FUNCTIONS ====================
+        function update() {
+            if (!gameRunning) return;
+            
+            if (player.moveLeft && player.x > player.size) player.x -= player.speed;
+            if (player.moveRight && player.x < canvas.width - player.size) player.x += player.speed;
+            if (player.moveUp && player.y > player.size) player.y -= player.speed;
+            if (player.moveDown && player.y < canvas.height - player.size) player.y += player.speed;
+            
+            bullets = bullets.filter(bullet => {
+                bullet.x += bulletSpeed;
+                
+                for (let i = enemies.length - 1; i >= 0; i--) {
+                    const enemy = enemies[i];
+                    const dx = bullet.x - enemy.x;
+                    const dy = bullet.y - enemy.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance < enemy.size + 10) {
+                        score++;
+                        updateScore();
+                        enemies.splice(i, 1);
+                        
+                        if (score % 5 === 0) levelUp();
+                        
+                        return false;
+                    }
+                }
+                
+                return bullet.x < canvas.width;
+            });
+            
+            if (Math.random() < bombSpawnRate && bombs.length < maxBombs) {
+                bombs.push({
+                    x: Math.random() * (canvas.width - 200) + 100,
+                    y: 0,
+                    size: 15
+                });
+            }
+            
+            if (Math.random() < enemySpawnRate && enemies.length < maxEnemies) {
+                enemies.push({
+                    x: canvas.width,
+                    y: Math.random() * (canvas.height - 100) + 50,
+                    size: 20,
+                    speed: 2 + Math.random() * 2
+                });
+            }
+            
+            enemies = enemies.filter(enemy => {
+                enemy.x -= enemy.speed;
+                
+                const dx = enemy.x - player.x;
+                const dy = enemy.y - player.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance < player.size + enemy.size) {
+                    loseLife();
+                    return false;
+                }
+                
+                return enemy.x > -enemy.size;
+            });
+            
+            bombs = bombs.filter(bomb => {
+                bomb.y += bombSpeed;
+                
+                const dx = bomb.x - player.x;
+                const dy = bomb.y - player.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance < player.size + bomb.size) {
+                    loseLife();
+                    return false;
+                }
+                
+                for (let i = bullets.length - 1; i >= 0; i--) {
+                    const bdx = bullets[i].x - bomb.x;
+                    const bdy = bullets[i].y - bomb.y;
+                    const bdist = Math.sqrt(bdx * bdx + bdy * bdy);
+                    
+                    if (bdist < bomb.size + 10) {
+                        bullets.splice(i, 1);
+                        loseLife();
+                        return false;
+                    }
+                }
+                
+                return bomb.y < canvas.height;
+            });
+        }
+        
+        function updateScore() {
+            document.getElementById('score').textContent = score;
+            
+            if (score > highscore) {
+                highscore = score;
+                document.getElementById('highscore').textContent = highscore;
+                localStorage.setItem('spaceShooterHighscore', highscore);
+            }
+        }
+        
+        function updateLivesDisplay() {
+            document.getElementById('lives').textContent = '❤️'.repeat(lives) || '💀';
+        }
+        
+        function loseLife() {
+            lives--;
+            updateLivesDisplay();
+            
+            if (lives <= 0) gameOver();
+        }
+        
+        function levelUp() {
+            level = Math.floor(score / 5) + 1;
+            bombSpeed += 0.5;
+            bombSpawnRate = Math.min(0.03, bombSpawnRate + 0.005);
+            maxBombs = Math.min(10, maxBombs + 1);
+            enemySpawnRate = Math.min(0.03, enemySpawnRate + 0.005);
+            maxEnemies = Math.min(8, maxEnemies + 1);
+            document.getElementById('level').textContent = level;
+        }
+        
+        function gameOver() {
+            gameRunning = false;
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('finalHighscore').textContent = highscore;
+            document.getElementById('gameOver').style.display = 'block';
+            
+            // ===== MAINKAN SUARA GAME OVER =====
+            playGameOverSound();
+        }
+        
+        function restartGame() {
+            gameRunning = true;
+            score = 0;
+            lives = 3;
+            level = 1;
+            bombSpeed = 2;
+            bombSpawnRate = 0.01;
+            maxBombs = 3;
+            enemySpawnRate = 0.015;
+            maxEnemies = 3;
+            bullets = [];
+            bombs = [];
+            enemies = [];
+            player.x = 100;
+            player.y = canvas.height / 2;
+            
+            document.getElementById('score').textContent = '0';
+            document.getElementById('level').textContent = '1';
+            updateLivesDisplay();
+            document.getElementById('gameOver').style.display = 'none';
+            
+            gameLoop();
+        }
+        
+        function toggleRules() {
+            const rules = document.getElementById('rules');
+            rules.style.display = rules.style.display === 'none' ? 'block' : 'none';
+        }
+        
+        // ==================== GAME LOOP ====================
+        function gameLoop() {
+            if (!gameRunning) return;
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            draw.stars();
+            draw.player();
+            
+            bullets.forEach(b => draw.bullet(b.x, b.y));
+            bombs.forEach(b => draw.bomb(b.x, b.y, b.size));
+            enemies.forEach(e => draw.enemy(e.x, e.y, e.size));
+            
+            update();
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // ==================== START GAME ====================
+        // Load audio saat halaman siap
+        window.addEventListener('DOMContentLoaded', loadAudio);
+        
+        // Mulai game loop
+        gameLoop();
+    </script>
+</body>
+</html>
